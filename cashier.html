@@ -83,7 +83,7 @@ input{width:100%;border:1px solid #c9af9c;border-radius:11px;padding:10px 12px;m
 "use strict";
 var T=window.Teta, $=function(i){return document.getElementById(i);};
 var TOK="kb_cashier_tok", LAST="kb_cashier_lastno";
-var timer=null, tok=null, lastNo=Number(localStorage.getItem(LAST)||0), firstLoad=true;
+var timer=null, tok=null, role="", lastNo=Number(localStorage.getItem(LAST)||0), firstLoad=true;
 
 function setSync(t,bad){var e=$("sync");e.textContent=t;e.className="pill"+(bad?" bad":" ok");}
 function showGate(msg,mode){
@@ -128,10 +128,10 @@ function render(orders){
       ]),
       T.h("div",{class:"bt"},[
         T.h("a",{href:"tel:"+String(o.phone||"").replace(/[^0-9+]/g,""),text:"اتصل بالعميل"}),
-        T.h("button",{type:"button",text:"حذف الطلب",onclick:function(){
+        role==="manager"?T.h("button",{type:"button",text:"حذف الطلب",onclick:function(){
           if(!confirm("حذف الطلب #"+o.no+" نهائياً؟"))return;
           T.call("deleteOrder",{token:tok,uid:o.uid}).then(load).catch(function(e){alert(T.errText(e));});
-        }})
+        }}):null
       ])
     ]);
     box.appendChild(card);
@@ -160,7 +160,7 @@ function login(pin){
   $("gmsg").textContent="";
   T.call("login",{pin:pin,device:T.getDev()}).then(function(d){
     if(d.role!=="cashier"&&d.role!=="manager") throw new Error("forbidden");
-    tok=d.token; try{localStorage.setItem(TOK,tok);}catch(e){}
+    tok=d.token; role=d.role||""; try{localStorage.setItem(TOK,tok);}catch(e){}
     $("pin").value=""; start();
   }).catch(function(e){
     var k=String(e&&e.message||e);
@@ -192,7 +192,7 @@ document.addEventListener("visibilitychange",function(){ if(!document.hidden&&to
   if(!saved){ showGate(""); return; }
   T.call("auth",{token:saved}).then(function(d){
     if(d.role!=="cashier"&&d.role!=="manager") throw new Error("forbidden");
-    tok=saved; start();
+    tok=saved; role=d.role||""; start();
   }).catch(function(){ try{localStorage.removeItem(TOK);}catch(e){} showGate(""); });
 })();
 })();
